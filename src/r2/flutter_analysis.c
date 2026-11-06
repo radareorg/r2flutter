@@ -1572,6 +1572,7 @@ bool r2flutter_analysis_run(RCore *core, DartCtx *dctx, bool quiet) {
 
 	RVecFlutterEntry *entries = flutter_collect_entries (core, app, &model);
 	flutter_ensure_functions (core, entries);
+	dart_dumper_name_functions (app);
 	flutter_scan_functions (core, &model, &pp_strings, &pp_refs, entries, &stats);
 
 	int graph_xrefs = r2flutter_apply_pool_xrefs (core, dctx);
