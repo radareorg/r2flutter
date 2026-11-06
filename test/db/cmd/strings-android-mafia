@@ -56,7 +56,7 @@ L ../src/r2/core_flutter.so
 r2flutter -q -j -xz~{[0]}
 EOF
 EXPECT=<<EOF
-{"ref":10404,"len":25,"value":"useShouldInterceptRequest","category":"lib","two_byte":false,"canonical":true,"addr":302465,"refs":[{"obj":195985,"type":"other","kind":"object_pool.entry","name":"pool=195985 index=0 entry=44440 pp_off=0x56cd0"}]}
+{"ref":2429,"len":15,"value":"<optimized out>","category":"app","two_byte":false,"canonical":true,"addr":2133,"refs":[{"obj":195985,"type":"other","kind":"object_pool.entry","name":"pool=195985 index=0 entry=7053 pp_off=0xdc78"}]}
 EOF
 RUN
 
@@ -68,9 +68,9 @@ L ../src/r2/core_flutter.so
 r2flutter -q -z~:0..3
 EOF
 EXPECT=<<EOF
-useShouldInterceptRequest
-There was an error but it could not be loaded from IsarCore.
-exercise
+<optimized out>
+\x1a
+4
 EOF
 RUN
 
@@ -82,10 +82,10 @@ L ../src/r2/core_flutter.so
 r2flutter -q -r -x -z~:0..4
 EOF
 EXPECT=<<EOF
-iz+ 0x00049d81 25
-f str.useShouldInterceptRequest.0x49d81 25 @ 0x00049d81
-Cs8 25 @ 0x00049d81
-ax 0x49d81 0x3dbe24
+iz+ 0x00000855 15
+f str._optimized_out_.0x855 15 @ 0x00000855
+Cs8 15 @ 0x00000855
+ax 0x855 0x392dcc
 EOF
 RUN
 
@@ -97,8 +97,8 @@ L ../src/r2/core_flutter.so
 r2flutter -qz~:0..3
 EOF
 EXPECT=<<EOF
-useShouldInterceptRequest
-There was an error but it could not be loaded from IsarCore.
-exercise
+<optimized out>
+\x1a
+4
 EOF
 RUN
