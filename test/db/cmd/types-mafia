@@ -7,11 +7,11 @@ r2flutter -T~:0..6
 EOF
 EXPECT=<<EOF
 class Pointer (size=32)
+  library: dart:ffi
   methods:
     0x00c6ab64 get:hashCode (GetterFunction)
     0x00d8bde8 == (RegularFunction)
 class NativeType (size=16)
-class NativeFunction (size=16)
 EOF
 RUN
 
@@ -25,10 +25,10 @@ EOF
 EXPECT=<<EOF
 # Dart classes extracted from snapshot
 # class Pointer (size=32)
+#   library: dart:ffi
 #   type_params: 1
 "td struct dart_Pointer { };"
 #   method 0x00c6ab64 get:hashCode (GetterFunction)
 #   method 0x00d8bde8 == (RegularFunction)
-# class NativeType (size=16)
 EOF
 RUN

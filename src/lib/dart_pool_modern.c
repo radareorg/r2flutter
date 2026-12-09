@@ -189,6 +189,7 @@ typedef struct {
 	char **strings_by_ref;
 	ut64 refs_count;
 	RList *methods;
+	ut64 *library_url_ref; // library ref -> its url string ref
 } ModernClassWalk;
 
 typedef struct {
@@ -4936,7 +4937,52 @@ static const ModernAllocHandler modern_classes_alloc_handlers[] = {
 	{ 0, NULL },
 };
 
+// Library fill starts with name_ and url_; the url (package:foo/bar.dart,
+// dart:core) is what tells app code from the SDK and its packages.
+static bool modern_read_library_fill(ModernWalk *w, ClusterStream *s, const ModernClusterMeta *meta) {
+	ModernClassWalk *u = (ModernClassWalk *)w->user;
+	const ModernFillSpec spec = modern_get_fill_spec (&w->cids, meta->cid);
+	ut64 ref = meta->start_ref;
+	for (ut64 j = 0; j < meta->count; j++, ref++) {
+		ut64 url_ref = 0;
+		for (int k = 0; k < spec.num_refs; k++) {
+			ut64 rv = 0;
+			if (!cs_read_ref_id (s, &rv)) {
+				return false;
+			}
+			if (k == 1) {
+				url_ref = rv;
+			}
+		}
+		for (int k = 0; k < spec.scalar_count; k++) {
+			if (!modern_skip_scalar (s, spec.scalars[k])) {
+				return false;
+			}
+		}
+		if (ref < u->refs_count) {
+			u->library_url_ref[ref] = url_ref;
+		}
+	}
+	return true;
+}
+
+static void modern_finalize_class_libraries(RList *classes, const ut64 *library_url_ref, char **strings_by_ref, ut64 refs_count) {
+	RListIter *it;
+	DartClassInfo *ci;
+	r_list_foreach (classes, it, ci) {
+		if (ci->library_name || !ci->library_ref || ci->library_ref >= refs_count) {
+			continue;
+		}
+		const ut64 url_ref = library_url_ref[ci->library_ref];
+		const char *url = url_ref && url_ref < refs_count? strings_by_ref[url_ref]: NULL;
+		if (R_STR_ISNOTEMPTY (url)) {
+			ci->library_name = strdup (url);
+		}
+	}
+}
+
 static const ModernFillHandler modern_classes_fill_handlers[] = {
+	{ DART_CID_LIBRARY, modern_read_library_fill },
 	{ DART_CID_CLASS, modern_read_class_fill },
 	{ DART_CID_FIELD, modern_read_field_fill },
 	{ DART_CID_FUNCTION, modern_read_function_fill },
@@ -4973,7 +5019,8 @@ bool modern_extract_classes(const ModernReq *req, RList *class_list) {
 		.end = req->cluster_end,
 };
 	ModernClassExtractCtx extract = { ctx, tmp_classes, class_by_ref, mint_values, mint_ok, total_refs };
-	ModernClassWalk user = { &extract, strings_by_ref, total_refs, tmp_methods };
+	ut64 *library_url_ref = R_NEWS0 (ut64, total_refs);
+	ModernClassWalk user = { &extract, strings_by_ref, total_refs, tmp_methods, library_url_ref };
 	ModernWalk w;
 	modern_walk_init (&w, ctx, "modern classes", meta, req->num_clusters, ctx->num_base_objects + 1);
 	w.alloc_handlers = modern_classes_alloc_handlers;
@@ -4992,6 +5039,8 @@ bool modern_extract_classes(const ModernReq *req, RList *class_list) {
 	}
 	modern_attach_methods (tmp_methods, &extract);
 	modern_finalize_class_names (ctx, tmp_classes, strings_by_ref, total_refs);
+	modern_finalize_class_libraries (tmp_classes, library_url_ref, strings_by_ref, total_refs);
+	R_FREE (library_url_ref);
 	if (r_list_length (tmp_classes) == 0) {
 		goto fail;
 	}
@@ -5008,6 +5057,7 @@ bool modern_extract_classes(const ModernReq *req, RList *class_list) {
 	r_list_free (tmp_methods);
 	return true;
 fail:
+	free (library_url_ref);
 	modern_cluster_meta_free (meta, req->num_clusters);
 	modern_free_strings (strings_by_ref, total_refs);
 	free (class_by_ref);

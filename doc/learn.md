@@ -2067,3 +2067,16 @@ computed once in app order and shared by the flags, the `afs` prototypes and
 pass. The signature `af` storm also disables `anal.vars`, `anal.calls` and
 `anal.jmp.tbl` like `flutter_ensure_functions`; var recovery was about half
 of its cost (AuthPass `-AAA` 47s -> 29s).
+
+## Class Library URLs In Modern Snapshots
+
+The modern class fill keeps `Class::library_` as a ref but nothing resolved it,
+so `-jc` printed `"library":{"ref":N}` and xrefs showed `library#N`. The
+Library fill starts with `name_` then `url_`; in AOT the name is usually empty
+and the url is what identifies the code (`package:flutter/src/...`,
+`dart:core`, the app's own `package:<app>/...`). The class extraction walk now
+reads the Library cluster, keeps `url_` per library ref and sets
+`library_name` after strings are loaded. w0rdle resolves every class
+(`package:flutter` 1728, `package:flutterdle` 51), mafia and both iOS samples
+too; Dart 2.18 `first` has no class clusters and stays without libraries.
+Consumers can now tell app code from the SDK and packages by library.
