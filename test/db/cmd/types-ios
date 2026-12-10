@@ -8,10 +8,10 @@ EOF
 EXPECT=<<EOF
 # Dart classes extracted from snapshot
 # class Pointer (size=32)
+#   library: dart:ffi
 #   type_params: 1
 "td struct dart_Pointer { };"
 #   method 0x00115f2c get:hashCode (GetterFunction)
 #   method 0x001299fc == (RegularFunction)
-# class NativeType (size=16)
 EOF
 RUN

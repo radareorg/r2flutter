@@ -2080,3 +2080,18 @@ reads the Library cluster, keeps `url_` per library ref and sets
 (`package:flutter` 1728, `package:flutterdle` 51), mafia and both iOS samples
 too; Dart 2.18 `first` has no class clusters and stays without libraries.
 Consumers can now tell app code from the SDK and packages by library.
+
+## Methods Owned By A PatchClass
+
+The modern class walk attached each Function to the Class its `owner_`
+points to and dropped the rest. Patched SDK code (`dart:core`, `dart:async`,
+`dart:isolate` internals, field initializers) and every function and closure
+of a library's top-level `::` class in those libraries are owned by a
+PatchClass instead, which wraps the real class in its first ref
+(`wrapped_class`, `patched_class` before Dart 3.0). The walk now reads the
+PatchClass fill and attaches those functions to the wrapped class. On w0rdle
+the methods with an entry point go from 8517 to 9731, and every top-level
+function (292) and top-level closure (74) left without a class now has one,
+so consumers can place them by library. The `fn_N` entries that remain are
+instruction-table code with no Function object (VM stubs such as context
+allocation).
