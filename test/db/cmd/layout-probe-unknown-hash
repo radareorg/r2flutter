@@ -4,13 +4,15 @@ ARGS=-n
 CMDS=<<EOF
 L ../src/r2/core_flutter.dylib
 L ../src/r2/core_flutter.so
-o: $s
+oom
+ompg+w
 wx 6161616161616161616161616161616161616161616161616161616161616161 @ 0x354
 wx 6161616161616161616161616161616161616161616161616161616161616161 @ 0x4a94
 r2flutter -q -j -H~{=}cluster.clusters,dart_version,version_source,num_predefined
 on bins/ios/Runner.app/Frameworks/App.framework/App
 s 0
-o: $s
+oom
+ompg+w
 wx 6262626262626262626262626262626262626262626262626262626262626262 @ 0x1b4914
 wx 6262626262626262626262626262626262626262626262626262626262626262 @ 0x1bd614
 r2flutter -q -j -H~{=}cluster.clusters,dart_version,version_source,num_predefined

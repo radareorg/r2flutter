@@ -2,7 +2,8 @@ NAME=discovery-stripped-ios-structural-instr
 FILE=bins/ios/Runner.app/Frameworks/App.framework/App
 CMDS=<<EOF
 s 0
-o: 0x321920
+oom
+ompg+w
 wv4 0 @ 0x298
 wv4 0 @ 0x29c
 wv4 0 @ 0x2ac
