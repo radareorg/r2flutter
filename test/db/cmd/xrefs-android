@@ -6,10 +6,10 @@ L ../src/r2/core_flutter.so
 r2flutter -l 4 -x
 EOF
 EXPECT=<<EOF
-scan class.name class _Uint16List -> string _Uint16List @ 0x1660
-scan class.name class _ExternalInt64Array -> string _ExternalInt64Array @ 0x1680
-scan class.name class FutureOr -> string FutureOr @ 0x16d0
-scan class.name class _Set -> string _Set @ 0x1720
+metadata class.name class _ByteBuffer@7027147 [ref=7943] -> string _ByteBuffer@7027147 [ref=2870] @ 0x3a8e0
+metadata class.library class _ByteBuffer@7027147 [ref=7943] -> library dart:typed_data [ref=9094]
+metadata method.owner method _ByteBuffer@7027147.== [ref=6176] @ 0x68030 -> class _ByteBuffer@7027147 [ref=7943]
+metadata method.name method _ByteBuffer@7027147.== [ref=6176] @ 0x68030 -> string == [ref=107]
 EOF
 RUN
 
@@ -21,7 +21,7 @@ L ../src/r2/core_flutter.so
 r2flutter -j -l 3 -x
 EOF
 EXPECT=<<EOF
-[{"kind":"class.name","origin":"scan","src":{"type":"class","name":"_Uint16List"},"dst":{"type":"string","name":"_Uint16List","addr":5728}},{"kind":"class.name","origin":"scan","src":{"type":"class","name":"_ExternalInt64Array"},"dst":{"type":"string","name":"_ExternalInt64Array","addr":5760}},{"kind":"class.name","origin":"scan","src":{"type":"class","name":"FutureOr"},"dst":{"type":"string","name":"FutureOr","addr":5840}}]
+[{"kind":"class.name","origin":"metadata","src":{"type":"class","name":"_ByteBuffer@7027147","ref":7943},"dst":{"type":"string","name":"_ByteBuffer@7027147","ref":2870,"addr":239840}},{"kind":"class.library","origin":"metadata","src":{"type":"class","name":"_ByteBuffer@7027147","ref":7943},"dst":{"type":"library","name":"dart:typed_data","ref":9094}},{"kind":"method.owner","origin":"metadata","src":{"type":"method","name":"_ByteBuffer@7027147.==","ref":6176,"addr":426032},"dst":{"type":"class","name":"_ByteBuffer@7027147","ref":7943}}]
 EOF
 RUN
 
@@ -34,9 +34,8 @@ r2flutter -r -l 2 -x
 EOF
 EXPECT=<<EOF
 # Dart xrefs
-# scan class.name class _Uint16List -> string _Uint16List @ 0x1660
-'@0x1660'CCu base64:X1VpbnQxNkxpc3Q=
-# scan class.name class _ExternalInt64Array -> string _ExternalInt64Array @ 0x1680
-'@0x1680'CCu base64:X0V4dGVybmFsSW50NjRBcnJheQ==
+# metadata class.name class _ByteBuffer@7027147 [ref=7943] -> string _ByteBuffer@7027147 [ref=2870] @ 0x3a8e0
+'@0x3a8e0'CCu base64:X0J5dGVCdWZmZXJANzAyNzE0Nw==
+# metadata class.library class _ByteBuffer@7027147 [ref=7943] -> library dart:typed_data [ref=9094]
 EOF
 RUN

@@ -802,7 +802,7 @@ The compatible `poc/app` sample runs successfully and produces object-pool dumps
 
 The local Android fixtures under `test/bins` are real Flutter AOT samples but need different Blutter builds:
 
-- `test/bins/android/first`: Dart `2.18.2`, snapshot `f91b8b03bf7f30a5e983fd19b23d978d`, no compressed pointers, expected executable name `blutter_dartvm2.18.2_android_arm64_no-compressed-ptrs`.
+- `test/bins/android/first`: labelled Dart `2.18.2` by its `libflutter.so` but serialized as Dart 3.x (see below), snapshot `f91b8b03bf7f30a5e983fd19b23d978d`, no compressed pointers, expected executable name `blutter_dartvm2.18.2_android_arm64_no-compressed-ptrs`.
 - `test/bins/android/mafia`: Dart `3.9.0`, snapshot `97ff04a728735e6b6b098bdf983faaba`, expected executable name `blutter_dartvm3.9.0_android_arm64`.
 
 Directly running the Dart `3.8.1` executable on either fixture fails cleanly with `Wrong full snapshot version`. The iOS fixtures are Mach-O and are outside the current Blutter executable's ELF/Android support.
@@ -1118,19 +1118,21 @@ range-start key `<= V`. Most new Dart patch releases therefore add only one
 line under `hashes`; a new `profiles` line is needed only when the layout or CID
 table actually changes. Unknown hashes still use the hardcoded modern fallback.
 
-## The `first` Android Fixture Uses ObjectHeader Tags
+## The `first` Android Fixture Is A Dart 3.x Snapshot
 
 The `test/bins/android/first` snapshot hash `f91b8b03bf7f30a5e983fd19b23d978d`
-maps to Dart `2.18.2`, but its serialized heap objects use ObjectHeader CID
-bits. For example, the tagged object `0x1651` points at `0x1650`, whose header
-decodes CID `93` only via `(header >> 12) & 0xfffff`; interpreting it as
-`CID_SHIFT1` makes `-O` report an unresolved raw value. Keep the `2.18.2`
-profile as `OBJECT_HEADER` unless another fixture proves a hash-specific split
-is needed. The standalone `dart-lang/sdk` `2.18.2` tag also has a different CID
-table (`String=90`, `NumPredefinedCids=159`) from this Flutter-engine fixture,
-so the generator keeps `2.18.2` on the `3.9.2`-shaped fallback CID table used by
-the sample. This is documented as a Flutter-engine snapshot quirk, not as
-standalone Dart SDK `2.18.2` CID data.
+was labelled Dart `2.18.2` (the `libflutter.so` next to it says so), and the
+`2.18.2` profile had been bent to fit it: ObjectHeader tags and a `3.9.2`-shaped
+CID table. Even so every class cluster failed past the strings, and `-c` fell
+back to string scraping. The `libapp.so` is a plain Dart program
+(`file:///home/axelle/xor.dart`) serialized in the Dart 3.x format: the
+parser's `< 3.0.0` gates add fields the snapshot does not have. With the
+`3.4.0` profile all 47 isolate clusters fill and 506 classes, 19 libraries and
+1373 functions come out, including the app class `Xor`. The hash now maps to
+`3.4.0`; the exact release is unknown and no public list carries the hash.
+
+The `2.18.2` profile is back to SDK-derived values (`CID_SHIFT1`, the `2.18.0`
+CID table: the `2.18.0` and `2.18.2` tags have the same `class_id.h`).
 
 Serialized-cluster CID extraction must go through `dart_cid_from_tags()`.
 Serialized snapshots use
@@ -1194,12 +1196,8 @@ distinct hashes. The duplicate-hash aliases all had matching CID signatures, so
 a hash can still map to one representative version without losing CID
 correctness for explicit version overrides.
 
-The only profile mismatch against the current inference rules is still
-`2.18.2`: the source-derived default would be `CID_SHIFT1`, but the in-tree
-Android fixture needs `OBJECT_HEADER`. Keep preserving existing profiles during
-batch syncs unless a fixture proves the inferred profile is better. The same
-fixture also needs a CID-table alias because the standalone SDK tag's CID table
-does not match the Flutter-engine snapshot.
+Every profile now matches the inference rules; the old `2.18.2` exception
+came from the misattributed `first` fixture (see above).
 
 The previous sync parser did not understand Dart `3.12.x`'s `CLASS_ID_LIST`
 macro form and emitted an empty CID table for `3.12.0+`. The parser now expands

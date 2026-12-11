@@ -6,11 +6,11 @@ L ../src/r2/core_flutter.so
 r2flutter -T~:0..6
 EOF
 EXPECT=<<EOF
-class _Uint16List (size=0)
-class _ExternalInt64Array (size=0)
-class FutureOr (size=0)
-class _Set (size=0)
-class Int32List. (size=0)
-class Float32List (size=0)
+class _ByteBuffer@7027147 (size=16)
+  library: dart:typed_data
+  methods:
+    0x00068030 == (RegularFunction)
+    0x000680cc _ByteBuffer@7027147._New@7027147 (Constructor)
+    0x0008429c get:hashCode (GetterFunction)
 EOF
 RUN

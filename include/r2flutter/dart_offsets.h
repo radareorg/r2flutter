@@ -72,7 +72,7 @@ static const DartHashEntry dart_hash_entries[] = {
 	{ "ee1eb666c76a5cb7746faf39d0b97547", 4 }, // Dart 3.3.0
 	{ "f10776149bf76be288def3c2ca73bdc1", 8 }, // Dart 2.15.0
 	{ "f71c76320d35b65f1164dbaa6d95fe09", 8 }, // Dart 3.2.5
-	{ "f91b8b03bf7f30a5e983fd19b23d978d", 4 }, // Dart 2.18.2
+	{ "f91b8b03bf7f30a5e983fd19b23d978d", 8 }, // Dart 3.4.0
 	{ "f956f595844a2f845a55707faaaa51e4", 4 }, // Dart 3.6.2
 	{ "fa07b8a2d866963d1117ecdcea9287c8", 4 }, // Dart 3.8.0
 	{ "fe53c4fdba846005b70514aec3840296", 8 }, // Dart 3.4.0

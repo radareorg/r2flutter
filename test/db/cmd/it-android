@@ -7,9 +7,9 @@ r2flutter -l 3 -i
 EOF
 EXPECT=<<EOF
 # length=1311 first_entry_with_code=0 canonical_stack_map_entries_offset=25731
-0 0x66768 code Object.noSuchMethod
-1 0x66794 code new NoSuchMethodError
-2 0x667a0 code NoSuchMethodError._throwNew
+0 0x66768 code method.Object.noSuchMethod
+1 0x66794 code stub.AllocateNoSuchMethodErrorStub
+2 0x667a0 code method.NoSuchMethodError._throwNew_0150898
 EOF
 RUN
 
@@ -21,7 +21,7 @@ L ../src/r2/core_flutter.so
 r2flutter -j -l 2 -i
 EOF
 EXPECT=<<EOF
-{"length":1311,"first_entry_with_code":0,"canonical_stack_map_entries_offset":25731,"entries":[{"index":0,"code_index":0,"address":419688,"pc_offset":104,"stack_map_offset":11487,"kind":"code","name":"Object.noSuchMethod"},{"index":1,"code_index":1,"address":419732,"pc_offset":148,"stack_map_offset":10504,"kind":"code","name":"new NoSuchMethodError"}]}
+{"length":1311,"first_entry_with_code":0,"canonical_stack_map_entries_offset":25731,"entries":[{"index":0,"code_index":0,"address":419688,"pc_offset":104,"stack_map_offset":11487,"kind":"code","name":"method.Object.noSuchMethod"},{"index":1,"code_index":1,"address":419732,"pc_offset":148,"stack_map_offset":10504,"kind":"code","name":"stub.AllocateNoSuchMethodErrorStub"}]}
 EOF
 RUN
 
@@ -35,9 +35,9 @@ EOF
 EXPECT=<<EOF
 # Dart InstructionTable entries
 # length=1311 first_entry_with_code=0 canonical_stack_map_entries_offset=25731
-# it[0] Object.noSuchMethod
+# it[0] method.Object.noSuchMethod
 f it.code_0 = 0x66768
-# it[1] new NoSuchMethodError
+# it[1] stub.AllocateNoSuchMethodErrorStub
 f it.code_1 = 0x66794
 EOF
 RUN

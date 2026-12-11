@@ -7,12 +7,12 @@ r2flutter -r -c~:0..7
 EOF
 EXPECT=<<EOF
 # Dart classes extracted from snapshot
-# class _Uint16List (size=0)
-"td struct dart__Uint16List { };"
-# class _ExternalInt64Array (size=0)
-"td struct dart__ExternalInt64Array { };"
-# class FutureOr (size=0)
-"td struct dart_FutureOr { };"
+# class _ByteBuffer@7027147 (size=16)
+#   library: dart:typed_data
+"td struct dart__ByteBuffer_7027147 { };"
+#   method 0x00068030 == (RegularFunction)
+#   method 0x000680cc _ByteBuffer@7027147._New@7027147 (Constructor)
+#   method 0x0008429c get:hashCode (GetterFunction)
 EOF
 RUN
 
@@ -24,11 +24,11 @@ L ../src/r2/core_flutter.so
 r2flutter -c~:0..6
 EOF
 EXPECT=<<EOF
-class _Uint16List (size=0)
-class _ExternalInt64Array (size=0)
-class FutureOr (size=0)
-class _Set (size=0)
-class Int32List. (size=0)
-class Float32List (size=0)
+class _ByteBuffer@7027147 (size=16)
+  library: dart:typed_data
+  methods:
+    0x00068030 == (RegularFunction)
+    0x000680cc _ByteBuffer@7027147._New@7027147 (Constructor)
+    0x0008429c get:hashCode (GetterFunction)
 EOF
 RUN

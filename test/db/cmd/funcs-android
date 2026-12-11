@@ -6,8 +6,8 @@ L ../src/r2/core_flutter.so
 r2flutter -f -l 3
 EOF
 EXPECT=<<EOF
-0x66768 Object.noSuchMethod
-0x66794 new_NoSuchMethodError
-0x667a0 NoSuchMethodError._throwNew
+0x66768 method.Object.noSuchMethod
+0x66794 stub.AllocateNoSuchMethodErrorStub
+0x667a0 method.NoSuchMethodError._throwNew_0150898
 EOF
 RUN
