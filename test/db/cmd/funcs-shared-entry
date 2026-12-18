@@ -1,0 +1,14 @@
+# Several methods share this address. With a limited table only class names compete.
+NAME=funcs-shared-entry
+FILE=bins/android/first/libapp.so
+CMDS=<<EOF
+L ../src/r2/core_flutter.dylib
+L ../src/r2/core_flutter.so
+r2flutter -qf~0x68f54
+r2flutter -qR -l 1~0x68f54
+EOF
+EXPECT=<<EOF
+0x68f54 method.UnsupportedError.UnsupportedError.
+f method.dart_async._BufferingStreamSubscription_4048458.set_set:_onData_4048458 = 0x68f54
+EOF
+RUN

@@ -1488,16 +1488,18 @@ static void resolve_class_and_field_names(DartCtx *ctx, RList *class_list, RList
 	}
 }
 
-// Function fills only carry an InstructionTable slot; decode the table once
-// and turn each method's slot into its entry address.
-static void resolve_method_entry_points(DartCtx *ctx, RList *class_list) {
-	const int dump_snapshot_json = ctx->dump_snapshot_json;
-	const int dump_fns_limit = ctx->dump_fns_limit;
-	ctx->dump_snapshot_json = 0;
-	ctx->dump_fns_limit = 0;
-	RVecDartInstructionTableEntry *it = dart_pool_extract_instruction_table (ctx);
-	ctx->dump_snapshot_json = dump_snapshot_json;
-	ctx->dump_fns_limit = dump_fns_limit;
+static void resolve_method_entry_points(DartCtx *ctx, RList *class_list, const RVecDartInstructionTableEntry *it) {
+	RVecDartInstructionTableEntry *owned = NULL;
+	if (!it) {
+		const int dump_snapshot_json = ctx->dump_snapshot_json;
+		const int dump_fns_limit = ctx->dump_fns_limit;
+		ctx->dump_snapshot_json = 0;
+		ctx->dump_fns_limit = 0;
+		owned = dart_pool_extract_instruction_table (ctx);
+		ctx->dump_snapshot_json = dump_snapshot_json;
+		ctx->dump_fns_limit = dump_fns_limit;
+		it = owned;
+	}
 	if (!it) {
 		return;
 	}
@@ -1525,10 +1527,14 @@ static void resolve_method_entry_points(DartCtx *ctx, RList *class_list) {
 		}
 	}
 	free (addr_by_code_index);
-	dart_instruction_table_list_free (it);
+	dart_instruction_table_list_free (owned);
 }
 
 RList *dart_pool_extract_classes(DartCtx *ctx) {
+	return dart_pool_extract_classes_with_it (ctx, NULL);
+}
+
+RList *dart_pool_extract_classes_with_it(DartCtx *ctx, const RVecDartInstructionTableEntry *entries) {
 	if (!ctx || !ctx->core) {
 		return NULL;
 	}
@@ -1734,7 +1740,7 @@ RList *dart_pool_extract_classes(DartCtx *ctx) {
 	}
 	dart_ctx_fini_layout (ctx, layout_owned);
 	if (modern_classes) {
-		resolve_method_entry_points (ctx, class_list);
+		resolve_method_entry_points (ctx, class_list, entries);
 	}
 	return class_list;
 }

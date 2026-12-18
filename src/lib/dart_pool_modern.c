@@ -4648,23 +4648,7 @@ static char *modern_dup_ref_name(DartCtx *ctx, char **strings_by_ref, ut64 refs_
 }
 
 static DartClassInfo *modern_class_by_ref(const ModernClassExtractCtx *extract, ut64 ref) {
-	if (!extract) {
-		return NULL;
-	}
-	if (ref > 0 && ref < extract->refs_count && extract->class_by_ref && extract->class_by_ref[ref]) {
-		return extract->class_by_ref[ref];
-	}
-	if (!extract->classes) {
-		return NULL;
-	}
-	RListIter *it;
-	DartClassInfo *ci;
-	r_list_foreach (extract->classes, it, ci) {
-		if (ci && ci->ref_id == ref) {
-			return ci;
-		}
-	}
-	return NULL;
+	return ref < extract->refs_count? extract->class_by_ref[ref]: NULL;
 }
 
 static void modern_finalize_class_names(DartCtx *ctx, RList *classes, char **strings_by_ref, ut64 refs_count) {

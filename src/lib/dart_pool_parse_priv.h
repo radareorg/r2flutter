@@ -259,6 +259,7 @@ void dart_scanned_method_fini(DartScannedMethod *method);
 HtUP *scan_code_names(DartCtx *ctx, ut64 data_image_base, ut64 data_image_end);
 RList *collect_data_names(DartCtx *ctx, ut64 data_image_base, ut64 data_image_end);
 void collect_data_names_with_r2(DartCtx *ctx, ut64 data_image_base, ut64 data_image_end);
+RList *dart_pool_extract_classes_with_it(DartCtx *ctx, const RVecDartInstructionTableEntry *entries);
 
 bool dart_recovery_model_load(DartCtx *ctx, DartRecoveryModel *model, int flags);
 void dart_recovery_model_fini(DartRecoveryModel *model);

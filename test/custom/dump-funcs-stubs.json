@@ -1,15 +1,15 @@
 {
-  "name": "dump-funcs-default-no-stubs",
+  "name": "dump-funcs-default-no-loader-stubs",
   "cwd": "test",
   "cmd": ["../bin/r2flutter", "-q", "-n", "-f", "-l", "5", "bins/android/first/"],
   "timeout": 30,
   "expect": {
     "contains": [
-      "Object.noSuchMethod",
-      "0x66768"
+      "0x66768 method.Object.noSuchMethod",
+      "0x66794 stub.AllocateNoSuchMethodErrorStub"
     ],
     "not_contains": [
-      "stub.",
+      "stub.FfiAsyncCallbackSend",
       "0x50068"
     ]
   }

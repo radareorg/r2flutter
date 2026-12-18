@@ -1,8 +1,7 @@
 /* r2flutter - MIT - Copyright 2026 - pancake, Ahmeth4n */
 
 #include "../../include/r2flutter/dart_app.h"
-#include "../../include/r2flutter/dart_obf.h"
-#include "../../include/r2flutter/dart_pool_parse.h"
+#include "dart_pool_parse_priv.h"
 
 enum {
 	DART_MACHO_MH_MAGIC_64 = 0xfeedfacf,
@@ -245,24 +244,8 @@ void dart_function_fini(DartFunction *fn) {
 	free (fn->signature);
 }
 
-static ut64 dart_normalize_code_addr(ut64 addr) {
-	return (addr & 1ULL)? addr - 1: addr;
-}
-
 static int dart_function_cmp(const DartFunction *fa, const DartFunction *fb) {
-	if (fa->addr < fb->addr) {
-		return -1;
-	}
-	if (fa->addr > fb->addr) {
-		return 1;
-	}
-	if (fa->quality > fb->quality) {
-		return -1;
-	}
-	if (fa->quality < fb->quality) {
-		return 1;
-	}
-	return 0;
+	return (fa->addr > fb->addr) - (fa->addr < fb->addr);
 }
 
 // Above placeholder names (func.*, method.fn_*) but below any resolved name.
@@ -290,62 +273,58 @@ static int dart_function_name_quality(const char *name) {
 	return 40;
 }
 
-static char *dart_strdup_filtered(const char *name) {
-	if (R_STR_ISEMPTY (name)) {
+typedef struct {
+	DartApp *app;
+	HtUU *by_addr;
+} DartFunctionBuilder;
+
+static DartFunction *dart_function_get_or_add(DartFunctionBuilder *builder, ut64 addr, const char *signature) {
+	addr &= ~1ULL;
+	if (!addr) {
 		return NULL;
 	}
-	char *dup = strdup (name);
-	r_name_filter (dup, 0);
-	return dup;
+	// Vector growth can move entries, so keep indices until the final sort.
+	RVecDartFunction *functions = builder->app->functions;
+	bool found;
+	size_t index = ht_uu_find (builder->by_addr, addr, &found);
+	DartFunction *fn;
+	if (found) {
+		fn = RVecDartFunction_at (functions, index);
+	} else {
+		index = RVecDartFunction_length (functions);
+		fn = RVecDartFunction_emplace_back (functions);
+		if (!fn) {
+			return NULL;
+		}
+		*fn = (DartFunction){ .addr = addr };
+		ht_uu_insert (builder->by_addr, addr, index);
+	}
+	if (!fn->signature && R_STR_ISNOTEMPTY (signature)) {
+		fn->signature = strdup (signature);
+	}
+	return fn;
 }
 
-static void dart_app_add_or_update_fn(DartApp *app, const char *name, ut64 addr, ut64 size, int quality, const char *signature) {
-	if (!app || !app->functions || !addr) {
+static void dart_function_set_name(DartCtx *ctx, DartFunction *fn, const char *name, int quality) {
+	if (quality < fn->quality) {
 		return;
 	}
-	char *filtered = dart_strdup_filtered (name);
-	if (filtered) {
-		dart_obf_apply (&app->dctx, &filtered);
+	if (R_STR_ISEMPTY (name)) {
+		if (!fn->name) {
+			fn->name = r_str_newf ("func_%" PFMT64x, fn->addr);
+		}
+		return;
 	}
-	DartFunction *fn;
-	R_VEC_FOREACH (app->functions, fn) {
-		if (fn->addr != addr) {
-			continue;
-		}
-		if (size > fn->size) {
-			fn->size = size;
-		}
-		if (R_STR_ISNOTEMPTY (signature) && !fn->signature) {
-			fn->signature = strdup (signature);
-		}
-		if (quality > fn->quality || (!fn->name && filtered)) {
-			free (fn->name);
-			fn->name = filtered;
-			fn->quality = quality;
-			filtered = NULL;
-		} else if (quality == fn->quality && filtered && fn->name && strlen (filtered) > strlen (fn->name)) {
-			free (fn->name);
-			fn->name = filtered;
-			filtered = NULL;
-		}
+	char *filtered = strdup (name);
+	r_name_filter (filtered, 0);
+	dart_obf_apply (ctx, &filtered);
+	if (fn->name && quality == fn->quality && strlen (filtered) <= strlen (fn->name)) {
 		free (filtered);
 		return;
 	}
-	DartFunction *newfn = RVecDartFunction_emplace_back (app->functions);
-	if (!newfn) {
-		free (filtered);
-		return;
-	}
-	newfn->addr = addr;
-	newfn->size = size;
-	newfn->quality = quality;
-	newfn->signature = R_STR_ISNOTEMPTY (signature)? strdup (signature): NULL;
-	if (filtered) {
-		newfn->name = filtered;
-	} else {
-		newfn->name = r_str_newf ("func_%" PFMT64x, (ut64)addr);
-		newfn->quality = 0;
-	}
+	free (fn->name);
+	fn->name = filtered;
+	fn->quality = quality;
 }
 
 static char *dart_sanitize_component(const char *input, bool strip_package_prefix) {
@@ -498,31 +477,27 @@ static char *dart_format_method_full_name(const DartClassInfo *ci, const DartMet
 	return out;
 }
 
-static void dart_app_load_it_functions(DartApp *app) {
-	RVecDartInstructionTableEntry *entries = dart_pool_extract_instruction_table (&app->dctx);
+static void dart_app_load_it_functions(DartFunctionBuilder *builder, const RVecDartInstructionTableEntry *entries) {
+	DartCtx *ctx = &builder->app->dctx;
 	if (!entries) {
 		return;
 	}
 	DartInstructionTableEntry *entry;
 	R_VEC_FOREACH (entries, entry) {
-		if (!entry->has_code || !entry->address) {
+		if (!entry->has_code) {
 			continue;
 		}
-		dart_app_add_or_update_fn (app,
-			entry->name? entry->name: "method.unknown",
-			dart_normalize_code_addr (entry->address),
-			0,
-			dart_function_name_quality (entry->name),
-			entry->signature);
+		DartFunction *fn = dart_function_get_or_add (builder, entry->address, entry->signature);
+		if (fn) {
+			dart_function_set_name (ctx, fn, entry->name? entry->name: "method.unknown", dart_function_name_quality (entry->name));
+		}
 	}
-	dart_instruction_table_list_free (entries);
 }
 
-static void dart_app_merge_class_methods(DartApp *app) {
-	DartCtx ctx = app->dctx;
-	ctx.core = app->core;
+static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVecDartInstructionTableEntry *entries) {
+	DartCtx ctx = builder->app->dctx;
 	ctx.dump_fields = 1;
-	RList *classes = dart_pool_extract_classes (&ctx);
+	RList *classes = dart_pool_extract_classes_with_it (&ctx, entries);
 	if (!classes) {
 		return;
 	}
@@ -538,16 +513,17 @@ static void dart_app_merge_class_methods(DartApp *app) {
 			if (!mi || !mi->entry_point || R_STR_ISEMPTY (mi->name)) {
 				continue;
 			}
-			char *fullname = dart_format_method_full_name (ci, mi);
 			// InstructionTable names stay authoritative: deduplicated code is
 			// shared by several methods, so class metadata only fills the
 			// placeholder names the table could not resolve.
-			dart_app_add_or_update_fn (app,
-				fullname? fullname: mi->name,
-				dart_normalize_code_addr (mi->entry_point),
-				0,
-				R_MIN (dart_function_name_quality (fullname? fullname: mi->name), DART_CLASS_METHOD_NAME_QUALITY),
-				mi->signature);
+			DartFunction *fn = dart_function_get_or_add (builder, mi->entry_point, mi->signature);
+			if (!fn || fn->quality > DART_CLASS_METHOD_NAME_QUALITY) {
+				continue;
+			}
+			char *fullname = dart_format_method_full_name (ci, mi);
+			const char *name = fullname? fullname: mi->name;
+			int quality = dart_function_name_quality (name);
+			dart_function_set_name (&builder->app->dctx, fn, name, R_MIN (quality, DART_CLASS_METHOD_NAME_QUALITY));
 			free (fullname);
 		}
 	}
@@ -592,13 +568,12 @@ void dart_app_free(DartApp *app) {
 }
 
 static void add_fn_cb(const char *name, ut64 addr, ut64 size, void *user) {
-	DartApp *app = (DartApp *)user;
-	dart_app_add_or_update_fn (app,
-		name,
-		dart_normalize_code_addr (addr),
-		size,
-		dart_function_name_quality (name),
-		NULL);
+	DartFunctionBuilder *builder = user;
+	DartFunction *fn = dart_function_get_or_add (builder, addr, NULL);
+	if (fn) {
+		fn->size = R_MAX (size, fn->size);
+		dart_function_set_name (&builder->app->dctx, fn, name, dart_function_name_quality (name));
+	}
 }
 
 void dart_app_load_info(DartApp *app) {
@@ -611,11 +586,19 @@ void dart_app_load_info(DartApp *app) {
 		app->base_addr = 0;
 	}
 	app->heap_base = 0;
-	dart_app_load_it_functions (app);
-	dart_app_merge_class_methods (app);
-	if (RVecDartFunction_length (app->functions) == 0) {
-		(void)dart_pool_scan (&app->dctx, add_fn_cb, app);
+	DartFunctionBuilder builder = { app, ht_uu_new0 () };
+	for (size_t i = 0; i < RVecDartFunction_length (app->functions); i++) {
+		ht_uu_insert (builder.by_addr, RVecDartFunction_at (app->functions, i)->addr, i);
 	}
+	RVecDartInstructionTableEntry *entries = dart_pool_extract_instruction_table (&app->dctx);
+	dart_app_load_it_functions (&builder, entries);
+	// A limited table can omit slots referenced by class methods.
+	dart_app_merge_class_methods (&builder, app->dctx.dump_fns_limit > 0? NULL: entries);
+	dart_instruction_table_list_free (entries);
+	if (RVecDartFunction_length (app->functions) == 0) {
+		(void)dart_pool_scan (&app->dctx, add_fn_cb, &builder);
+	}
+	ht_uu_free (builder.by_addr);
 	RVecDartFunction_sort (app->functions, dart_function_cmp);
 	if (app->dctx.verbose) {
 		fprintf (stderr, "Found %zu functions (from Dart ObjectPool)\n", RVecDartFunction_length (app->functions));

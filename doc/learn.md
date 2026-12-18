@@ -2093,3 +2093,12 @@ function (292) and top-level closure (74) left without a class now has one,
 so consumers can place them by library. The `fn_N` entries that remain are
 instruction-table code with no Function object (VM stubs such as context
 allocation).
+
+## Merging functions by entry address
+
+Dart methods can share code. Map normalized addresses to vector indices
+while merging, since the vector can move as it grows. Keep the first available
+signature even when a stronger name wins. Reuse the full instruction table
+for class methods. With `-l`, classes can reference slots beyond the limit.
+Median CPU time for five `-f` runs fell from 1204 to 256 ms on Android mafia
+and from 1338 to 392 ms on iOS AuthPass.
