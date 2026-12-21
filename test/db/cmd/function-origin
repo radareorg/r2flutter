@@ -1,0 +1,39 @@
+NAME=Flutter app SDK and runtime origins preserve explicit labels
+FILE=bins/android/first/libapp.so
+ARGS=-NN -e scr.color=0 -e bin.relocs.apply=true
+CMDS=<<EOF
+L ../src/r2/core_flutter.so
+L ../src/r2/core_flutter.dylib
+af @ 0xa7c7c
+af @ 0x7951c
+af @ 0x66794
+af @ 0x66bf4
+afio lib @ 0x66bf4
+r2flutter -q -A
+afio @ 0xa7c7c
+afio @ 0x7951c
+afio @ 0x66794
+afio @ 0x66bf4
+EOF
+EXPECT=<<EOF
+app
+sys
+rt
+lib
+EOF
+RUN
+
+NAME=Flutter package dependency origin on iOS
+FILE=bins/ios/Runner.app/Frameworks/App.framework/App
+ARGS=-NN -e scr.color=0 -e bin.relocs.apply=true
+CMDS=<<EOF
+L ../src/r2/core_flutter.so
+L ../src/r2/core_flutter.dylib
+af @ 59240
+r2flutter -q -A
+afio @ 59240
+EOF
+EXPECT=<<EOF
+lib
+EOF
+RUN

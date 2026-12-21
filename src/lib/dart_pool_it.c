@@ -33,7 +33,10 @@ static char *resolve_it_entry_signature(DartCtx *ctx, const DartInstructionTable
 	return NULL;
 }
 
-static char *resolve_it_entry_name(DartCtx *ctx, HtUP *sym_by_addr, ut64 data_image_base, const DartInstructionTableEntry *entry) {
+static char *resolve_it_entry_name(DartCtx *ctx, HtUP *sym_by_addr, ut64 data_image_base, DartInstructionTableEntry *entry) {
+	if (ctx && ctx->owner_kind_by_code_index && entry->code_index < ctx->owner_kind_by_code_index_count) {
+		entry->owner_kind = ctx->owner_kind_by_code_index[entry->code_index];
+	}
 	char *out = NULL;
 	if (ctx && ctx->name_by_code_index && entry->has_code && entry->code_index < ctx->name_by_code_index_count) {
 		const char *ns = ctx->name_by_code_index[entry->code_index];
@@ -85,10 +88,7 @@ static char *resolve_it_entry_name(DartCtx *ctx, HtUP *sym_by_addr, ut64 data_im
 	// consume the pool when the slot's owner is a regular Function (or the
 	// owner kind could not be determined at all). Slots known to be stubs
 	// must never advance the pool cursor.
-	ut8 owner_kind = DART_OWNER_UNKNOWN;
-	if (ctx && ctx->owner_kind_by_code_index && entry->code_index < ctx->owner_kind_by_code_index_count) {
-		owner_kind = ctx->owner_kind_by_code_index[entry->code_index];
-	}
+	const ut8 owner_kind = entry->owner_kind;
 	bool pool_allowed = owner_kind == DART_OWNER_FUNCTION || owner_kind == DART_OWNER_UNKNOWN;
 	if (!out && pool_allowed && ctx->use_name_pool && ctx->name_pool && entry->has_code && ctx->name_pool_idx < r_list_length (ctx->name_pool)) {
 		const char *pooln = (const char *)r_list_get_n (ctx->name_pool, ctx->name_pool_idx++);

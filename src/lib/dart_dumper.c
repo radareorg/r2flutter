@@ -161,6 +161,16 @@ static HtUP *method_flagnames(DartApp *app) {
 
 // Give each analyzed function its Dart name: r2's `af` prefers flags in the
 // symbols space (e.g. Mach-O sym.func.*) over the method.* flags set here.
+static RAnalFunction *classified_function(RCore *core, const DartFunction *fn) {
+	RAnalFunction *fcn = r_anal_get_function_at (core->anal, fn->addr);
+#if R2_ABIVERSION >= 212
+	if (fcn && !fcn->origin && fn->origin != UT8_MAX) {
+		fcn->origin = fn->origin;
+	}
+#endif
+	return fcn;
+}
+
 void dart_dumper_name_functions(DartApp *app) {
 	if (!app || !app->core || !app->functions) {
 		return;
@@ -168,7 +178,7 @@ void dart_dumper_name_functions(DartApp *app) {
 	HtUP *names = method_flagnames (app);
 	DartFunction *fn;
 	R_VEC_FOREACH (app->functions, fn) {
-		RAnalFunction *fcn = r_anal_get_function_at (app->core->anal, fn->addr);
+		RAnalFunction *fcn = classified_function (app->core, fn);
 		const char *name = fcn? ht_up_find (names, fn->addr, NULL): NULL;
 		if (name && strcmp (fcn->name, name)) {
 			r_anal_function_rename (fcn, name);
@@ -545,6 +555,9 @@ void dart_dumper_apply_to_core(DartApp *app, bool apply_signatures) {
 			const char *flagname = ht_up_find (names, fn->addr, NULL);
 			if (!fn->name || !flagname) {
 				continue;
+			}
+			if (!apply_signatures && fn->origin) {
+				classified_function (core, fn);
 			}
 			r_flag_set (core->flags, flagname, fn->addr, fn->size);
 			r_meta_set_string (core->anal, R_META_TYPE_COMMENT, fn->addr, fn->name);

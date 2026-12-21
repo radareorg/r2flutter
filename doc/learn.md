@@ -2109,3 +2109,16 @@ Several Dart Function objects can refer to one code index. In Android first
 at 0x768b8 the selected getter belongs to _Closure, while an earlier alias
 belongs to _SocketControlMessageImpl. Resolve the signature through the
 same Function ref used for naming, including fallback names.
+
+### Function origins on radare2 ABI 212
+
+Run `r2flutter -A` after defining the functions of interest. It labels
+existing functions without forcing analysis. The full `-AAA` scan also
+labels functions it creates. Inspect them with `aflo` and `afio`.
+
+The instruction table owns the VM, allocation and type-test stub evidence
+(`rt`). Copy the owner kind before the decoder frees its lookup table.
+A unique top-level main library identifies the application URI or package
+(`app`). Other packages are dependencies (`lib`) when the application
+package is known. Dart SDK libraries use `sys`. Conflicting known origins
+at a shared address remain unclassified. Preserve existing labels.

@@ -18,6 +18,7 @@ typedef struct DartFunction {
 	ut64 addr;
 	ut64 size;
 	int quality;
+	ut8 origin; // RAnalFcnOrigin, UT8_MAX for conflicting owners
 	char *signature; // recovered Dart signature "RET(T,T,...)", or NULL
 } DartFunction;
 

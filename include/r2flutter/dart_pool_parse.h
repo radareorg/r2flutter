@@ -153,6 +153,7 @@ typedef struct DartInstructionTableEntry {
 	ut32 pc_offset;
 	ut32 stack_map_offset;
 	bool has_code;
+	ut8 owner_kind; // DartOwnerKind
 	char *name;
 	char *signature;
 } DartInstructionTableEntry;

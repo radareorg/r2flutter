@@ -477,6 +477,47 @@ static char *dart_format_method_full_name(const DartClassInfo *ci, const DartMet
 	return out;
 }
 
+#if R2_ABIVERSION >= 212
+static const char *main_library(RList *classes) {
+	const char *main_uri = NULL;
+	RListIter *it, *mit;
+	DartClassInfo *ci;
+	DartMethodInfo *mi;
+	r_list_foreach (classes, it, ci) {
+		if (!ci || !ci->methods || R_STR_ISEMPTY (ci->library_name) || !ci->name || strcmp (ci->name, "::")) {
+			continue;
+		}
+		r_list_foreach (ci->methods, mit, mi) {
+			if (mi && mi->entry_point && mi->name && !strcmp (mi->name, "main")) {
+				if (main_uri && strcmp (main_uri, ci->library_name)) {
+					return NULL;
+				}
+				main_uri = ci->library_name;
+			}
+		}
+	}
+	return main_uri;
+}
+
+static ut8 library_origin(const char *uri, const char *main_uri) {
+	if (R_STR_ISNOTEMPTY (uri)) {
+		if (r_str_startswith (uri, "dart:")) {
+			return R_ANAL_FCN_ORIGIN_SYS;
+		}
+		if (main_uri && !strcmp (uri, main_uri)) {
+			return R_ANAL_FCN_ORIGIN_APP;
+		}
+		if (main_uri && r_str_startswith (uri, "package:") && strchr (uri, '/')) {
+			const char *slash = strchr (main_uri, '/');
+			if (slash && r_str_startswith (main_uri, "package:")) {
+				return !strncmp (uri, main_uri, slash - main_uri + 1)? R_ANAL_FCN_ORIGIN_APP: R_ANAL_FCN_ORIGIN_LIB;
+			}
+		}
+	}
+	return R_ANAL_FCN_ORIGIN_UNKNOWN;
+}
+#endif
+
 static void dart_app_load_it_functions(DartFunctionBuilder *builder, const RVecDartInstructionTableEntry *entries) {
 	DartCtx *ctx = &builder->app->dctx;
 	if (!entries) {
@@ -489,6 +530,11 @@ static void dart_app_load_it_functions(DartFunctionBuilder *builder, const RVecD
 		}
 		DartFunction *fn = dart_function_get_or_add (builder, entry->address, entry->signature);
 		if (fn) {
+#if R2_ABIVERSION >= 212
+			if (entry->owner_kind == DART_OWNER_VM_STUB || entry->owner_kind == DART_OWNER_CLASS || entry->owner_kind == DART_OWNER_TYPE) {
+				fn->origin = R_ANAL_FCN_ORIGIN_RT;
+			}
+#endif
 			dart_function_set_name (ctx, fn, entry->name? entry->name: "method.unknown", dart_function_name_quality (entry->name));
 		}
 	}
@@ -501,12 +547,18 @@ static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVe
 	if (!classes) {
 		return;
 	}
+#if R2_ABIVERSION >= 212
+	const char *main_uri = main_library (classes);
+#endif
 	RListIter *it;
 	DartClassInfo *ci;
 	r_list_foreach (classes, it, ci) {
 		if (!ci || !ci->methods) {
 			continue;
 		}
+#if R2_ABIVERSION >= 212
+		const ut8 origin = library_origin (ci->library_name, main_uri);
+#endif
 		RListIter *mit;
 		DartMethodInfo *mi;
 		r_list_foreach (ci->methods, mit, mi) {
@@ -517,7 +569,15 @@ static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVe
 			// shared by several methods, so class metadata only fills the
 			// placeholder names the table could not resolve.
 			DartFunction *fn = dart_function_get_or_add (builder, mi->entry_point, mi->signature);
-			if (!fn || fn->quality > DART_CLASS_METHOD_NAME_QUALITY) {
+			if (!fn) {
+				continue;
+			}
+#if R2_ABIVERSION >= 212
+			if (origin) {
+				fn->origin = fn->origin && fn->origin != origin? UT8_MAX: origin;
+			}
+#endif
+			if (fn->quality > DART_CLASS_METHOD_NAME_QUALITY) {
 				continue;
 			}
 			char *fullname = dart_format_method_full_name (ci, mi);
