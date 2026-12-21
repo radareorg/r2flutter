@@ -168,6 +168,11 @@ static RAnalFunction *classified_function(RCore *core, const DartFunction *fn) {
 		fcn->origin = fn->origin;
 	}
 #endif
+#if R2_ABIVERSION >= 213
+	if (fcn && !fcn->module && !fcn->object && R_STR_ISNOTEMPTY (fn->module)) {
+		r_anal_function_set_owner (fcn, fn->module, fn->object);
+	}
+#endif
 	return fcn;
 }
 
@@ -556,7 +561,7 @@ void dart_dumper_apply_to_core(DartApp *app, bool apply_signatures) {
 			if (!fn->name || !flagname) {
 				continue;
 			}
-			if (!apply_signatures && fn->origin) {
+			if (!apply_signatures && (fn->origin || R_STR_ISNOTEMPTY (fn->module))) {
 				classified_function (core, fn);
 			}
 			r_flag_set (core->flags, flagname, fn->addr, fn->size);

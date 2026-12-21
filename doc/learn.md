@@ -2122,3 +2122,11 @@ A unique top-level main library identifies the application URI or package
 (`app`). Other packages are dependencies (`lib`) when the application
 package is known. Dart SDK libraries use `sys`. Conflicting known origins
 at a shared address remain unclassified. Preserve existing labels.
+
+### Declaring libraries and classes
+
+With radare2 ABI 213, inspect the Dart library URI with `afim` and its class
+with `afic` after analysis. The top-level class marker is omitted. Class methods
+may share an entry point even when the instruction table gives it a unique
+name. Keep only the library and class common to all declarations. Preserve
+explicit radare2 ownership and the snapshot's private class suffix.

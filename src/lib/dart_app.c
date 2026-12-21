@@ -540,6 +540,12 @@ static void dart_app_load_it_functions(DartFunctionBuilder *builder, const RVecD
 	}
 }
 
+#if R2_ABIVERSION >= 213
+static const char *common_owner(const char *current, const char *next) {
+	return !current || current == next? next: "";
+}
+#endif
+
 static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVecDartInstructionTableEntry *entries) {
 	DartCtx ctx = builder->app->dctx;
 	ctx.dump_fields = 1;
@@ -559,6 +565,11 @@ static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVe
 #if R2_ABIVERSION >= 212
 		const ut8 origin = library_origin (ci->library_name, main_uri);
 #endif
+#if R2_ABIVERSION >= 213
+		RCore *core = builder->app->core;
+		const char *module = core && R_STR_ISNOTEMPTY (ci->library_name)? r_str_constpool_get (&core->anal->constpool, ci->library_name): "";
+		const char *object = core && R_STR_ISNOTEMPTY (ci->name) && strcmp (ci->name, "::")? r_str_constpool_get (&core->anal->constpool, ci->name): "";
+#endif
 		RListIter *mit;
 		DartMethodInfo *mi;
 		r_list_foreach (ci->methods, mit, mi) {
@@ -576,6 +587,10 @@ static void dart_app_merge_class_methods(DartFunctionBuilder *builder, const RVe
 			if (origin) {
 				fn->origin = fn->origin && fn->origin != origin? UT8_MAX: origin;
 			}
+#endif
+#if R2_ABIVERSION >= 213
+			fn->module = common_owner (fn->module, module);
+			fn->object = R_STR_ISNOTEMPTY (fn->module)? common_owner (fn->object, object): "";
 #endif
 			if (fn->quality > DART_CLASS_METHOD_NAME_QUALITY) {
 				continue;

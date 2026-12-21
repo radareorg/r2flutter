@@ -14,12 +14,19 @@ afio @ 0xa7c7c
 afio @ 0x7951c
 afio @ 0x66794
 afio @ 0x66bf4
+afim @ 0xa7c7c
+afic @ 0xa7c7c
+afim @ 0x7951c
+afic @ 0x7951c
 EOF
 EXPECT=<<EOF
 app
 sys
 rt
 lib
+file:///home/axelle/xor.dart
+dart:async
+_FutureListener@4048458
 EOF
 RUN
 
@@ -32,8 +39,12 @@ L ../src/r2/core_flutter.dylib
 af @ 59240
 r2flutter -q -A
 afio @ 59240
+afim @ 59240
+afic @ 59240
 EOF
 EXPECT=<<EOF
 lib
+package:flutter/src/gestures/events.dart
+PointerEvent
 EOF
 RUN
