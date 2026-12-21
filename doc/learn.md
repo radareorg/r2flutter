@@ -2102,3 +2102,10 @@ signature even when a stronger name wins. Reuse the full instruction table
 for class methods. With `-l`, classes can reference slots beyond the limit.
 Median CPU time for five `-f` runs fell from 1204 to 256 ms on Android mafia
 and from 1338 to 392 ms on iOS AuthPass.
+
+### Shared code and receiver signatures
+
+Several Dart Function objects can refer to one code index. In Android first
+at 0x768b8 the selected getter belongs to _Closure, while an earlier alias
+belongs to _SocketControlMessageImpl. Resolve the signature through the
+same Function ref used for naming, including fallback names.

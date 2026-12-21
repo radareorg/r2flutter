@@ -5732,25 +5732,21 @@ bool modern_scan_names(DartCtx *ctx, ut64 cluster_start, ut64 cluster_end, ut64 
 		const char *owner_name = modern_resolve_ref_name (&ref_names, function_owner_ref[ref], 0);
 		char *full = modern_build_full_name (ctx, owner_name, method_name);
 		modern_set_name_for_code_index (ctx, ci, full);
+		code_owner_ref_by_index[ci] = ref;
+		code_owner_cid_by_index[ci] = cid_function_v;
 		if (ctx->owner_kind_by_code_index && ci < ctx->owner_kind_by_code_index_count) {
 			ctx->owner_kind_by_code_index[ci] = DART_OWNER_FUNCTION;
 		}
 	}
-	// Recover a Dart signature (return type + receiver + arg count) for every
-	// function that has both a code index and a FunctionType signature ref.
-	if (ctx->signature_by_code_index) {
-		for (ut64 ref = 1; ref < total_refs; ref++) {
-			ut64 ci = function_code_index[ref];
-			if (!function_sig_ref[ref] || ci >= ctx->signature_by_code_index_count) {
-				continue;
-			}
-			if (ctx->signature_by_code_index[ci]) {
-				continue;
-			}
-			char *sig = modern_build_function_signature (&user, &w.cids, &ref_names, ref);
-			if (sig) {
-				ctx->signature_by_code_index[ci] = sig;
-			}
+	// Shared code can have several Function refs. Use the same owner as
+	// the selected method name, never the first alias with a signature.
+	for (ut64 ci = 0; ci < ctx->signature_by_code_index_count; ci++) {
+		ut64 ref = code_owner_ref_by_index[ci];
+		if (code_owner_cid_by_index[ci] != cid_function_v || !ref || ref >= total_refs || !function_sig_ref[ref]) {
+			continue;
+		}
+		if (!ctx->signature_by_code_index[ci]) {
+			ctx->signature_by_code_index[ci] = modern_build_function_signature (&user, &w.cids, &ref_names, ref);
 		}
 	}
 	for (ut64 i = 0; i < ctx->name_by_code_index_count; i++) {

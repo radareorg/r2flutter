@@ -1,0 +1,11 @@
+NAME=shared-code-signature-owner
+FILE=bins/android/first/libapp.so
+CMDS=<<EOF
+L ../src/r2/core_flutter.dylib
+L ../src/r2/core_flutter.so
+r2flutter -q -j -f~{[277]}
+EOF
+EXPECT=<<EOF
+{"addr":485560,"name":"method._Closure_0150898.get:_delayed_type_arguments_0150898","signature":"dynamic(_Closure@0150898)"}
+EOF
+RUN
